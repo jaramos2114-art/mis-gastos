@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:">
+  <title>Mis Gastos</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 40 40" aria-hidden="true">
+        <defs><linearGradient id="lg" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#7c3aed"/><stop offset="1" stop-color="#c084fc"/></linearGradient></defs>
+        <rect x="6" y="22" width="6" height="12" rx="2" fill="url(#lg)" opacity=".6"/>
+        <rect x="15" y="16" width="6" height="18" rx="2" fill="url(#lg)" opacity=".8"/>
+        <rect x="24" y="10" width="6" height="24" rx="2" fill="url(#lg)"/>
+        <circle cx="31" cy="9" r="6" fill="#34d399"/>
+      </svg>
+      <div><strong>Mis Gastos</strong><span>CONTROLA · AHORRA · CRECE</span></div>
+    </div>
+    <nav>
+      <button class="nav active" data-view="resumen"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>Resumen</span></button>
+      <button class="nav" data-view="movimientos"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Movimientos</span></button>
+      <button class="nav" data-view="presupuestos"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span>Presupuestos</span></button>
+      <button class="nav" data-view="consejos"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span>Consejos y plan</span><span id="tipsBadge" class="badge" hidden></span></button>
+      <button class="nav" data-view="config"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg><span>Configuración</span></button>
+    </nav>
+    <div class="side-card">
+      <div class="glow"></div>
+      <p class="small">Cada dólar que registras es una decisión más clara.</p>
+    </div>
+    <div class="sync">
+      <button id="syncBtn" class="btn primary block">Sincronizar Gmail</button>
+      <p id="syncText" class="muted small">Sin sincronizar</p>
+      <p id="updateText" class="muted small" hidden></p>
+    </div>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <h1 id="viewTitle">Resumen</h1>
+      <div class="month-picker">
+        <button id="prevMonth" class="icon-btn" aria-label="Mes anterior">‹</button>
+        <span id="monthLabel"></span>
+        <button id="nextMonth" class="icon-btn" aria-label="Mes siguiente">›</button>
+      </div>
+    </header>
+
+    <div id="banner" class="banner" hidden></div>
+
+    <!-- RESUMEN -->
+    <section id="view-resumen" class="view">
+      <div id="emptyState" class="card empty" hidden>
+        <h2>Conecta tu Gmail para empezar</h2>
+        <p>La app lee las alertas que BAC Credomatic te manda por correo (compras, transferencias, depósitos y retiros) y arma tu resumen.</p>
+        <button class="btn primary" data-goto="config">Conectar Gmail</button>
+      </div>
+
+      <div class="hero">
+        <div>
+          <span class="label">Gastado en <span id="heroMonth"></span></span>
+          <div id="kTotal" class="big">$0.00</div>
+          <div class="hero-sub"><span id="kVs" class="pill">—</span> <span id="kVsSub" class="muted"></span></div>
+          <span id="kCount" class="muted small"></span>
+        </div>
+        <div class="glass" data-goto="consejos" role="button" tabindex="0">
+          <div class="glass-art"><span class="moon"></span><svg viewBox="0 0 300 90" preserveAspectRatio="none"><path d="M0 70 C40 40 70 60 110 45 S180 20 220 40 260 30 300 18 V90 H0Z" fill="rgba(139,92,246,.45)"/><path d="M0 80 C50 60 90 75 140 62 S230 50 300 45 V90 H0Z" fill="rgba(76,29,149,.8)"/></svg></div>
+          <span class="glass-title">Ahorro posible</span>
+          <strong id="heroSave">$0.00</strong>
+          <span class="small muted" id="heroSaveSub">al mes según tu plan</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3 id="chartTitle">Gasto acumulado del mes</h3>
+          <div class="seg" id="chartMode">
+            <button class="active" data-mode="mes">Este mes</button>
+            <button data-mode="6m">6 meses</button>
+          </div>
+        </div>
+        <div class="chart-box tall"><canvas id="trendChart"></canvas></div>
+      </div>
+
+      <div class="stats">
+        <div class="card stat">
+          <span class="stat-icon"><svg viewBox="0 0 24 24"><path d="M4 18l5-6 4 3 7-9"/><path d="M16 6h4v4"/></svg></span>
+          <div><span class="label">Proyección al cierre</span><strong id="kProj">—</strong><span class="muted small">si sigues al mismo ritmo</span></div>
+        </div>
+        <div class="card stat good">
+          <span class="stat-icon"><svg viewBox="0 0 24 24"><path d="M6 18V12M12 18V8M18 18V5"/></svg></span>
+          <div><span class="label">Presupuesto disponible</span><strong id="kBudget">—</strong><span id="kBudgetSub" class="muted small"></span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><h3>¿En qué se va tu dinero?</h3><a href="#" class="link" data-goto="movimientos">Ver todo ›</a></div>
+        <div class="chart-row">
+          <div class="chart-box donut"><canvas id="catChart"></canvas><div class="donut-center"><strong id="donutTotal">$0</strong><span>Total del mes</span></div></div>
+          <ul id="catLegend" class="legend"></ul>
+        </div>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <div class="card-head"><h3>Dónde más gastas</h3><a href="#" class="link" data-goto="movimientos">Ver todo ›</a></div>
+          <ul id="topMerchants" class="holdings"></ul>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Presupuestos</h3><a href="#" class="link" data-goto="presupuestos">Editar ›</a></div>
+          <div id="budgetMini"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MOVIMIENTOS -->
+    <section id="view-movimientos" class="view" hidden>
+      <div class="toolbar">
+        <input id="search" type="search" placeholder="Buscar comercio o nota…">
+        <select id="filterCat"><option value="">Todas las categorías</option></select>
+        <label class="check"><input id="showRejected" type="checkbox"> Mostrar rechazadas</label>
+        <span class="spacer"></span>
+        <button id="addManualBtn" class="btn">+ Gasto en efectivo</button>
+      </div>
+      <form id="manualForm" class="card manual" hidden>
+        <input name="date" type="date" required>
+        <input name="merchant" placeholder="Descripción (ej. Mercado)" required>
+        <input name="amount" type="number" step="0.01" min="0.01" placeholder="Monto $" required>
+        <select name="category"></select>
+        <button class="btn primary" type="submit">Guardar</button>
+        <button class="btn ghost" type="button" id="cancelManual">Cancelar</button>
+      </form>
+      <div class="card table-card">
+        <table>
+          <thead><tr><th>Fecha</th><th>Comercio</th><th>Tipo</th><th>Categoría</th><th class="num">Monto</th><th></th></tr></thead>
+          <tbody id="txBody"></tbody>
+        </table>
+        <p id="txEmpty" class="muted center" hidden>No hay movimientos en este mes.</p>
+      </div>
+      <p class="muted small">Haz clic en un movimiento para ver todo su detalle y agregarle una nota. Al cambiar la categoría te preguntamos si aplicarla a todas las compras de ese comercio.</p>
+    </section>
+
+    <!-- PRESUPUESTOS -->
+    <section id="view-presupuestos" class="view" hidden>
+      <div class="card">
+        <h3>Límite mensual por categoría</h3>
+        <p class="muted">Te avisamos con una notificación de Windows cuando llegues al 80% y al 100% de cada límite. Deja en blanco las categorías que no quieras controlar.</p>
+        <form id="budgetForm" class="budget-form"></form>
+        <div class="actions"><button id="saveBudgets" class="btn primary">Guardar presupuestos</button><span id="budgetSaved" class="muted small"></span></div>
+      </div>
+      <div class="card">
+        <h3>Cómo vas este mes</h3>
+        <div id="budgetFull"></div>
+      </div>
+    </section>
+
+    <!-- CONSEJOS Y PLAN -->
+    <section id="view-consejos" class="view" hidden>
+      <h2 class="section-title">Tu plan de mejora</h2>
+      <p id="planBasis" class="muted"></p>
+      <div class="kpis3">
+        <div class="card kpi"><span class="label">Gastas en promedio</span><strong id="pAvg">—</strong><span class="muted small">al mes</span></div>
+        <div class="card kpi"><span class="label">Te entra al mes</span><strong id="pIncome">—</strong><span id="pIncomeSub" class="muted small"></span></div>
+        <div class="card kpi good"><span class="label">Podrías ahorrar</span><strong id="pSave">—</strong><span id="pSaveSub" class="muted small"></span></div>
+      </div>
+      <div class="card">
+        <h3>Cómo se reparte tu gasto</h3>
+        <div id="pSplit"></div>
+      </div>
+      <h3 class="section-sub">Qué cambiar</h3>
+      <div id="planActions" class="tips"></div>
+
+      <div id="suggestCard" class="card">
+        <div class="card-head"><h3>Presupuestos sugeridos</h3><button id="applySuggested" class="btn primary">Aplicar presupuestos sugeridos</button></div>
+        <p class="muted small">Calculados con tu propio historial: a los gustos les bajamos 20% de tu promedio; las necesidades se quedan igual.</p>
+        <table class="plain">
+          <thead><tr><th>Categoría</th><th class="num">Tu promedio</th><th class="num">Sugerido</th><th class="num">Actual</th></tr></thead>
+          <tbody id="suggestBody"></tbody>
+        </table>
+      </div>
+
+      <h3 class="section-sub">Alertas de <span id="tipsMonth"></span></h3>
+      <div id="tipsList" class="tips"></div>
+    </section>
+
+    <!-- CONFIG -->
+    <section id="view-config" class="view" hidden>
+      <div class="card">
+        <h3>Conexión con Gmail</h3>
+        <p class="muted">La app entra a tu Gmail <strong>solo para leer</strong> los correos de <code>baccredomatic.com</code>. No usa tu contraseña normal: usa una <strong>contraseña de aplicación</strong> que creas tú en Google y puedes borrar cuando quieras. Se guarda cifrada en esta computadora.</p>
+        <ol class="steps">
+          <li>Activa la verificación en dos pasos en tu cuenta de Google (si aún no la tienes).</li>
+          <li>Abre <a href="#" data-link="https://myaccount.google.com/apppasswords">myaccount.google.com/apppasswords</a>, escribe "Mis Gastos" y pulsa Crear.</li>
+          <li>Copia las 16 letras que te da Google y pégalas abajo.</li>
+        </ol>
+        <form id="settingsForm" class="settings">
+          <label>Correo de Gmail<input name="email" type="email" placeholder="tucorreo@gmail.com" required></label>
+          <label>Contraseña de aplicación<input name="password" type="password" placeholder="xxxx xxxx xxxx xxxx" autocomplete="off"></label>
+          <label>Importar movimientos desde<input name="since" type="date"></label>
+          <label>Sincronizar automáticamente
+            <select name="autoSyncMinutes">
+              <option value="0">Nunca</option><option value="15">Cada 15 min</option><option value="30">Cada 30 min</option><option value="60">Cada hora</option>
+            </select>
+          </label>
+          <label>Tu ingreso mensual (opcional)<input name="monthlyIncome" type="number" min="0" step="1" placeholder="Ej. 650"><span class="hint">Tu salario puede no llegar por correo. Con este dato el plan compara gastos contra lo que ganas.</span></label>
+          <div class="actions">
+            <button class="btn primary" type="submit">Guardar</button>
+            <button class="btn" type="button" id="reimportBtn">Volver a leer todos los correos</button>
+            <button class="btn ghost" type="button" id="disconnectBtn">Desconectar</button>
+            <span id="settingsMsg" class="muted small"></span>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="catDialog">
+    <form method="dialog">
+      <p id="catDialogText"></p>
+      <div class="actions">
+        <button value="all" class="btn primary">Todas las de este comercio</button>
+        <button value="one" class="btn">Solo esta</button>
+        <button value="cancel" class="btn ghost">Cancelar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="../node_modules/chart.js/dist/chart.umd.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

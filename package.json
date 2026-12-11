@@ -1,0 +1,68 @@
+{
+  "name": "mis-gastos",
+  "productName": "Mis Gastos",
+  "version": "1.2.0",
+  "description": "Control de gastos conectado a las alertas de BAC Credomatic en Gmail",
+  "author": "Mis Gastos",
+  "main": "src/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/",
+    "dist": "electron-builder --win nsis"
+  },
+  "dependencies": {
+    "chart.js": "^4.4.7",
+    "electron-updater": "^6.8.11",
+    "imapflow": "^1.0.171",
+    "mailparser": "^3.7.2"
+  },
+  "devDependencies": {
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8"
+  },
+  "allowScripts": {
+    "electron@33.4.11": true
+  },
+  "build": {
+    "appId": "com.misgastos.app",
+    "productName": "Mis Gastos",
+    "directories": {
+      "output": "instalador",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "renderer/**/*",
+      "build/icon.png",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.png",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Mis Gastos",
+      "artifactName": "Instalar-Mis-Gastos-${version}.exe",
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "jaramos2114-art",
+        "repo": "mis-gastos",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/jaramos2114-art/mis-gastos.git"
+  }
+}
