@@ -1,7 +1,7 @@
 {
   "name": "mis-gastos",
   "productName": "Mis Gastos",
-  "version": "1.2.0",
+  "version": "1.2.1",
   "description": "Control de gastos conectado a las alertas de BAC Credomatic en Gmail",
   "author": "Mis Gastos",
   "main": "src/main.js",
@@ -35,7 +35,8 @@
       "src/**/*",
       "renderer/**/*",
       "build/icon.png",
-      "package.json"
+      "package.json",
+      "data/**/*"
     ],
     "win": {
       "target": "nsis",

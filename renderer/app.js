@@ -18,6 +18,7 @@ let month = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}
 let state = null;
 let dash = null;
 let plan = null;
+let places = null;
 const openRows = new Set();
 let charts = {};
 let view = 'resumen';
@@ -28,7 +29,7 @@ function show(v) {
   $$('.nav').forEach((b) => b.classList.toggle('active', b.dataset.view === v));
   $$('.view').forEach((s) => (s.hidden = s.id !== `view-${v}`));
   $('#viewTitle').textContent = $(`.nav[data-view="${v}"] span`).textContent.trim();
-  $('.month-picker').style.visibility = v === 'config' ? 'hidden' : 'visible';
+  $('.month-picker').style.visibility = v === 'config' || v === 'lugares' ? 'hidden' : 'visible';
 }
 $$('.nav').forEach((b) => b.addEventListener('click', () => show(b.dataset.view)));
 document.addEventListener('click', (e) => {
@@ -70,12 +71,16 @@ async function refresh() {
   state = await window.api.state();
   dash = await window.api.dashboard(month);
   plan = await window.api.plan();
+  places = await window.api.places();
   $('#monthLabel').textContent = monthName(month);
   renderResumen();
   renderMovimientos();
   renderPresupuestos();
   renderConsejos();
   renderConfig();
+  renderMoney();
+  renderBalanceForm();
+  renderLugares();
   const ls = state.settings.lastSync;
   if (ls && !$('#syncBtn').disabled) $('#syncText').textContent = `Última sincronización: ${new Date(ls).toLocaleString('es')}`;
 }
@@ -492,6 +497,113 @@ async function doSync(opts) {
 }
 $('#syncBtn').addEventListener('click', () => doSync());
 ['email', 'password', 'since'].forEach((n) => $('#settingsForm').elements[n].addEventListener('input', () => { $('#settingsForm').dataset.dirtyGmail = '1'; }));
+// ---------- dinero actual ----------
+const fmtDate = (iso) => new Date(iso).toLocaleDateString('es', { day: 'numeric', month: 'short' });
+
+function renderMoney() {
+  const b = state.settings.balance;
+  if (!b) {
+    $('#kMoney').textContent = '—';
+    $('#kMoney').className = '';
+    $('#kMoneySub').innerHTML = '<a href="#" class="link" data-goto-balance>Escribe cuánto tienes hoy</a>';
+    return;
+  }
+  $('#kMoney').textContent = `${b.current < 0 ? '-' : ''}${fmt(Math.abs(b.current))}`;
+  $('#kMoney').className = b.current < 0 ? 'neg' : '';
+  const parts = [`desde ${fmtDate(b.date)}: ${fmt(b.amount)}`];
+  if (b.inflow) parts.push(`+${fmt(b.inflow)}`);
+  if (b.outflow) parts.push(`-${fmt(b.outflow)}`);
+  const days = b.daysLeft !== null ? ` · te alcanza para unos ${b.daysLeft} días` : '';
+  $('#kMoneySub').textContent = parts.join(' ') + days;
+}
+
+function renderBalanceForm() {
+  const f = $('#balanceForm');
+  const b = state.settings.balance;
+  if (document.activeElement !== f.amount) f.amount.value = b ? b.amount : '';
+  f.cardFromAccount.checked = b ? b.cardFromAccount : true;
+  $('#clearBalance').hidden = !b;
+  $('#balanceMsg').textContent = b
+    ? `Registrado el ${new Date(b.date).toLocaleString('es', { dateStyle: 'medium', timeStyle: 'short' })}. Hoy calculamos ${fmt(b.current)} (${b.count} movimientos desde entonces).`
+    : '';
+}
+
+$('#balanceForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target;
+  if (f.amount.value === '') return ($('#balanceMsg').textContent = 'Escribe cuánto tienes hoy.');
+  const r = await window.api.saveBalance({ amount: f.amount.value, cardFromAccount: f.cardFromAccount.checked });
+  if (!r.ok) return ($('#balanceMsg').textContent = r.error);
+  banner('Guardamos tu dinero actual. Desde ahora lo ajustamos con tus movimientos.', 'ok');
+  refresh();
+});
+$('#balanceForm').cardFromAccount.addEventListener('change', async (e) => {
+  if (!state.settings.balance) return;
+  await window.api.saveBalanceMode(e.target.checked);
+  refresh();
+});
+$('#clearBalance').addEventListener('click', async () => {
+  if (!confirm('¿Quitar tu dinero actual? Dejaremos de mostrarlo en el Resumen.')) return;
+  await window.api.saveBalance({ amount: null });
+  refresh();
+});
+document.addEventListener('click', (e) => {
+  if (!e.target.closest('[data-goto-balance]')) return;
+  e.preventDefault();
+  show('config');
+  $('#balanceCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  setTimeout(() => $('#balanceForm').amount.focus(), 300);
+});
+
+// ---------- lugares y ofertas ----------
+const KIND = { cashback: 'Cashback', cupon: 'Cupón', promocion: 'Promoción' };
+
+function offerCard(o, why = '') {
+  return `<div class="offer ${o.exact ? 'exact' : ''}">
+    <div class="top"><span class="prov">${esc(o.proveedor)}</span><span class="kind ${o.tipo}">${KIND[o.tipo] || ''}</span></div>
+    <h4>${esc(o.titulo)}</h4>
+    <p>${esc(o.detalle)}</p>
+    ${why ? `<span class="why">${esc(why)}</span>` : ''}
+    <button class="btn small" data-link="${esc(o.url)}">Ver en la página oficial ↗</button>
+  </div>`;
+}
+
+function renderLugares() {
+  if (!places) return;
+  const byId = Object.fromEntries(places.all.map((o) => [o.id, o]));
+  $('#placesDays').textContent = places.days;
+  $('#offersChecked').textContent = places.revisado ? `Ofertas revisadas el ${new Date(places.revisado + 'T12:00:00').toLocaleDateString('es', { dateStyle: 'long' })}.` : '';
+
+  const matched = places.places.filter((p) => p.offers.length).length;
+  $('#offersBadge').hidden = !matched;
+  $('#offersBadge').textContent = matched;
+
+  $('#offersForYou').innerHTML = places.forYou.length
+    ? places.forYou.map((o) => offerCard(o, o.exact ? 'Compras en este lugar' : `Gastaste ${fmt(o.spent)} en ${o.categorias.join(' / ')} en ${places.days} días`)).join('')
+    : '<p class="muted">Todavía no encontramos ofertas para tus categorías. Revisa las páginas de abajo.</p>';
+
+  const q = ($('#placeSearch').value || '').trim().toUpperCase();
+  const list = places.places.filter((p) => !q || p.merchant.includes(q));
+  $('#placesList').innerHTML = list.length
+    ? list.map((p) => {
+      const color = COLORS[p.category] || '#6b6585';
+      const chips = p.offers.length
+        ? p.offers.map((id) => byId[id]).filter(Boolean).map((o) => `<button class="chip" data-link="${esc(o.url)}" title="${esc(o.detalle)}">${KIND[o.tipo]}: ${esc(o.titulo)}</button>`).join('')
+        : '<span class="chip none">Sin ofertas conocidas</span>';
+      return `<li>
+        <span class="avatar" style="background:${color}22;color:${color};border-color:${color}55">${esc(p.merchant.replace(/[^A-Z0-9ÁÉÍÓÚÑ]/gi, '').charAt(0) || '?')}</span>
+        <span class="h-name">${esc(p.merchant)}<small>${esc(p.category)}</small></span>
+        <span class="meta"><strong>${fmt(p.total)}</strong>${p.visits} ${p.visits === 1 ? 'vez' : 'veces'}</span>
+        <span class="meta"><strong>${fmtDate(p.last)}</strong>última vez</span>
+        <span class="chips">${chips}</span>
+      </li>`;
+    }).join('')
+    : `<li class="muted">${q ? 'Ningún lugar coincide.' : 'Sin compras en los últimos días.'}</li>`;
+
+  $('#offersGeneral').innerHTML = places.general.map((o) => offerCard(o)).join('');
+}
+$('#placeSearch').addEventListener('input', renderLugares);
+
 window.api.onSyncStatus((s) => {
   $('#syncText').textContent = s.text;
   $('#syncBtn').disabled = s.running;

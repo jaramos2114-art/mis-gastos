@@ -37,3 +37,9 @@ En `%APPDATA%\mis-gastos\datos.json`. Nada sale de tu computadora, salvo la cone
 - Las compras en gasolineras se separan en "Gasolina" y "Tiendas de conveniencia". Se estima por el monto y la app lo marca como "estimado"; puedes corregirlo.
 - "Consejos y plan": usa tus últimos meses para decirte qué cambiar, cuánto podrías ahorrar y te sugiere presupuestos que aplicas con un clic.
 - En Configuración puedes poner tu ingreso mensual y volver a leer todos los correos.
+
+## Novedades de la versión 1.2.1
+
+- **Mi dinero actual** (Configuración): escribes cuánto tienes hoy y la app lo ajusta con tus movimientos. El Resumen muestra cuánto te queda y para cuántos días te alcanza.
+- **Lugares y ofertas**: tus lugares de compra de los últimos 60 días y las ofertas o cashback revisados en páginas oficiales (BAC, n1co, n1coCupones, NIU). La lista se renueva sola desde `data/ofertas.json`, sin esperar una versión nueva.
+- Las actualizaciones automáticas ahora se buscan al abrir la app.

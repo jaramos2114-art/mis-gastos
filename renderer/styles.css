@@ -238,3 +238,35 @@ tr.detail td { background: rgba(10,8,22,.5); padding: 16px 20px 18px 44px; }
 
 dialog { border: 1px solid var(--line); border-radius: var(--radius); padding: 22px; max-width: 460px; background: var(--card2); color: var(--ink); box-shadow: 0 30px 80px rgba(0,0,0,.6); }
 dialog::backdrop { background: rgba(5,3,15,.6); backdrop-filter: blur(3px); }
+
+/* ---------- v1.2.1: dinero, lugares y ofertas ---------- */
+.stats { grid-template-columns: repeat(3, 1fr); }
+.stat.money { cursor: pointer; background: linear-gradient(180deg, rgba(76,29,149,.55), rgba(40,20,80,.5)); border-color: rgba(167,139,250,.3); }
+.stat.money strong { color: #ede9fe; }
+.stat.money strong.neg { color: var(--bad); }
+.badge.good { background: var(--good); }
+.check-row { justify-content: flex-end; }
+.check-row > span:first-child { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.check-row input { accent-color: var(--accent); width: 16px; height: 16px; }
+#placeSearch { width: 220px; }
+.places { list-style: none; margin: 0; padding: 0; }
+.places li { display: grid; grid-template-columns: 40px 1fr 110px 110px 1.2fr; gap: 14px; align-items: center; padding: 11px 6px; border-bottom: 1px solid var(--line); }
+.places li:last-child { border: 0; }
+.places .meta { color: var(--muted); font-size: 12px; text-align: right; }
+.places .meta strong { display: block; color: var(--ink); font-size: 14px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.chip { all: unset; cursor: pointer; font-size: 12px; padding: 3px 10px; border-radius: 999px; background: var(--good-soft); color: var(--good); font-weight: 600; white-space: nowrap; }
+.chip:hover { background: rgba(52,211,153,.22); }
+.chip.none { cursor: default; background: transparent; color: #6f6890; font-weight: 400; }
+.offer-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.offer { display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 14px; background: rgba(255,255,255,.03); border: 1px solid var(--line); }
+.offer.exact { border-color: rgba(52,211,153,.4); background: rgba(52,211,153,.06); }
+.offer .top { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.offer .prov { font-size: 11px; color: var(--accent2); text-transform: uppercase; letter-spacing: .06em; }
+.offer h4 { margin: 0; font-size: 15px; }
+.offer p { margin: 0; color: #cfc8e6; font-size: 13px; flex: 1; }
+.offer .why { font-size: 12px; color: var(--good); }
+.offer .btn { align-self: flex-start; margin-top: 4px; }
+.kind { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent2); }
+.kind.cashback { background: var(--good-soft); color: var(--good); }
+.kind.cupon { background: var(--warn-soft); color: var(--warn); }

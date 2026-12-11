@@ -23,6 +23,7 @@
       <button class="nav" data-view="movimientos"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg><span>Movimientos</span></button>
       <button class="nav" data-view="presupuestos"><svg viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg><span>Presupuestos</span></button>
       <button class="nav" data-view="consejos"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg><span>Consejos y plan</span><span id="tipsBadge" class="badge" hidden></span></button>
+      <button class="nav" data-view="lugares"><svg viewBox="0 0 24 24"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg><span>Lugares y ofertas</span><span id="offersBadge" class="badge good" hidden></span></button>
       <button class="nav" data-view="config"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg><span>Configuración</span></button>
     </nav>
     <div class="side-card">
@@ -83,6 +84,10 @@
       </div>
 
       <div class="stats">
+        <div class="card stat money" data-goto-balance role="button" tabindex="0">
+          <span class="stat-icon"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12.5h2"/><path d="M3 10h18"/></svg></span>
+          <div><span class="label">Tu dinero hoy (aprox.)</span><strong id="kMoney">—</strong><span id="kMoneySub" class="muted small"></span></div>
+        </div>
         <div class="card stat">
           <span class="stat-icon"><svg viewBox="0 0 24 24"><path d="M4 18l5-6 4 3 7-9"/><path d="M16 6h4v4"/></svg></span>
           <div><span class="label">Proyección al cierre</span><strong id="kProj">—</strong><span class="muted small">si sigues al mismo ritmo</span></div>
@@ -183,8 +188,39 @@
       <div id="tipsList" class="tips"></div>
     </section>
 
+    <!-- LUGARES Y OFERTAS -->
+    <section id="view-lugares" class="view" hidden>
+      <p class="muted">Tus lugares de compra de los últimos <span id="placesDays">60</span> días y las ofertas o cashback que encontramos en páginas oficiales. <span id="offersChecked"></span></p>
+      <div class="card">
+        <div class="card-head"><h3>Ofertas para lo que más compras</h3></div>
+        <div id="offersForYou" class="offer-grid"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Tus lugares recientes</h3><input id="placeSearch" type="search" placeholder="Buscar lugar…"></div>
+        <ul id="placesList" class="places"></ul>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Dónde ver más ofertas</h3></div>
+        <div id="offersGeneral" class="offer-grid"></div>
+      </div>
+      <p class="muted small">Las ofertas cambian seguido y muchas dependen de la tarjeta con que pagas. Mis Gastos solo te informa: confirma siempre las condiciones en la página oficial antes de comprar.</p>
+    </section>
+
     <!-- CONFIG -->
     <section id="view-config" class="view" hidden>
+      <div class="card" id="balanceCard">
+        <h3>Mi dinero actual</h3>
+        <p class="muted">Escribe cuánto tienes hoy en tu cuenta de BAC. Desde ese momento la app le suma lo que recibes y le resta lo que gastas, para mostrarte en el Resumen cuánto te queda. Si no te cuadra con el banco, escribe el monto nuevo y vuelve a contar desde ahí.</p>
+        <form id="balanceForm" class="settings">
+          <label>Tengo hoy (USD)<input name="amount" type="number" min="0" step="0.01" placeholder="Ej. 350.00"></label>
+          <label class="check-row"><span><input name="cardFromAccount" type="checkbox" checked> Mis compras con tarjeta salen de esta cuenta</span><span class="hint">Déjalo marcado si tu tarjeta es de débito. Si es de crédito, desmárcalo: esas compras se pagan después y no bajan tu saldo hoy.</span></label>
+          <div class="actions">
+            <button class="btn primary" type="submit">Guardar mi dinero</button>
+            <button class="btn ghost" type="button" id="clearBalance">Quitar</button>
+            <span id="balanceMsg" class="muted small"></span>
+          </div>
+        </form>
+      </div>
       <div class="card">
         <h3>Conexión con Gmail</h3>
         <p class="muted">La app entra a tu Gmail <strong>solo para leer</strong> los correos de <code>baccredomatic.com</code>. No usa tu contraseña normal: usa una <strong>contraseña de aplicación</strong> que creas tú en Google y puedes borrar cuando quieras. Se guarda cifrada en esta computadora.</p>

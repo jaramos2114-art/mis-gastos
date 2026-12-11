@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, Notification, safeStorage, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, Notification, safeStorage, shell, net } = require('electron');
 const path = require('path');
 const crypto = require('crypto');
 const { Store } = require('./store');
@@ -7,9 +7,12 @@ const { CATEGORIES, RENAMED, classify, merchantKey } = require('./categorize');
 const { mergeLocalTransfers, PARSER_VERSION } = require('./parser');
 const { dashboard, budgetStatus, improvementPlan } = require('./insights');
 const { setupUpdates } = require('./updater');
+const { balanceStatus } = require('./money');
+const { Offers, placesWithOffers, isAllowedUrl } = require('./offers');
 
 let win;
 let store;
+let offers;
 let syncing = false;
 let timer = null;
 
@@ -169,6 +172,7 @@ function publicState() {
       autoSyncMinutes: s.autoSyncMinutes,
       lastSync: s.lastSync,
       monthlyIncome: s.monthlyIncome || 0,
+      balance: balanceStatus(store.data.transactions, s.balance),
       needsFullUpdate: Boolean(s.passwordEnc) && (s.parserVersion || 1) < PARSER_VERSION,
     },
     budgets: store.data.budgets,
@@ -181,6 +185,27 @@ function registerIpc() {
   ipcMain.handle('dashboard', (_e, month) => dashboard(store.data.transactions, store.data.budgets, month || thisMonth()));
   ipcMain.handle('sync', (_e, opts) => sync(opts || {}));
   ipcMain.handle('plan', () => improvementPlan(store.data.transactions, store.data.budgets, store.data.settings.monthlyIncome || 0));
+
+  ipcMain.handle('places', () => placesWithOffers(store.data.transactions, offers.doc));
+  ipcMain.handle('save-balance', (_e, { amount, cardFromAccount }) => {
+    const s = store.data.settings;
+    if (amount === null || amount === '') {
+      delete s.balance;
+    } else {
+      const n = Math.round(Number(amount) * 100) / 100;
+      if (!Number.isFinite(n) || n < 0 || n > 10000000) return { ok: false, error: 'Escribe un monto válido.' };
+      const d = new Date();
+      const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+      s.balance = { amount: n, date, cardFromAccount: cardFromAccount !== false };
+    }
+    store.save();
+    return { ok: true };
+  });
+  ipcMain.handle('save-balance-mode', (_e, cardFromAccount) => {
+    const b = store.data.settings.balance;
+    if (b) { b.cardFromAccount = Boolean(cardFromAccount); store.save(); }
+    return { ok: true };
+  });
 
   ipcMain.handle('update-tx', (_e, { id, note }) => {
     const tx = store.data.transactions.find((t) => t.id === id);
@@ -202,7 +227,6 @@ function registerIpc() {
     if (monthlyIncome !== undefined) s.monthlyIncome = Math.max(0, Number(monthlyIncome) || 0);
     store.save();
     scheduleAutoSync();
-  setupUpdates(() => win, (text) => send('update-status', text));
     return { ok: true };
   });
 
@@ -257,7 +281,7 @@ function registerIpc() {
   });
 
   ipcMain.handle('open-external', (_e, url) => {
-    if (/^https:\/\/(myaccount\.google\.com|support\.google\.com)\//.test(url)) shell.openExternal(url);
+    if (/^https:\/\/(myaccount\.google\.com|support\.google\.com)\//.test(url) || isAllowedUrl(url)) shell.openExternal(url);
   });
 }
 
@@ -292,10 +316,13 @@ app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(
 app.whenReady().then(() => {
   store = new Store(app.getPath('userData'));
   migrate();
+  offers = new Offers(app.getPath('userData'));
   recategorize();
   registerIpc();
   createWindow();
   scheduleAutoSync();
+  setupUpdates(() => win, (text) => send('update-status', text));
+  offers.refresh((u, o) => net.fetch(u, o)).then((changed) => { if (changed) send('data-changed'); });
   win.webContents.once('did-finish-load', () => {
     checkBudgets();
     if (getPassword()) sync().then(() => send('data-changed'));

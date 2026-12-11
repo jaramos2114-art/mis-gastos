@@ -1,0 +1,95 @@
+{
+  "revisado": "2026-12-11",
+  "ofertas": [
+    {
+      "id": "n1cocupones-juan-valdez",
+      "proveedor": "n1coCupones",
+      "tipo": "cupon",
+      "titulo": "Juan Valdez: 2x1 en Nevados",
+      "detalle": "Cupón de $5.25 en lugar de $10.50. Se compra en n1coCupones y se canjea en el local. La página no muestra fecha de vencimiento.",
+      "categorias": ["Comida y restaurantes"],
+      "comercios": ["JUAN VALDEZ"],
+      "url": "https://n1cocupones.com/sv"
+    },
+    {
+      "id": "n1cocupones-galaxy-bowling",
+      "proveedor": "n1coCupones",
+      "tipo": "cupon",
+      "titulo": "Galaxy Bowling: 26% de descuento",
+      "detalle": "Cupón de descuento que se compra en n1coCupones y se canjea en el local.",
+      "categorias": ["Entretenimiento"],
+      "comercios": ["GALAXY BOWLING", "GALAXY"],
+      "url": "https://n1cocupones.com/sv"
+    },
+    {
+      "id": "n1cocupones-max-auto",
+      "proveedor": "n1coCupones",
+      "tipo": "cupon",
+      "titulo": "Max Auto: 26% y 37% de descuento",
+      "detalle": "Cupones para servicios automotrices en n1coCupones.",
+      "categorias": ["Gasolina", "Transporte (Uber, parqueo)"],
+      "comercios": ["MAX AUTO"],
+      "url": "https://n1cocupones.com/sv"
+    },
+    {
+      "id": "n1cocupones-centro-medico",
+      "proveedor": "n1coCupones",
+      "tipo": "cupon",
+      "titulo": "Centro Médico San Francisco: mamografía 33% menos",
+      "detalle": "Examen de mamografía a $20 en lugar de $30, con cupón de n1coCupones.",
+      "categorias": ["Salud"],
+      "comercios": ["CENTRO MEDICO SAN FRANCISCO"],
+      "url": "https://n1cocupones.com/sv"
+    },
+    {
+      "id": "bac-walmart",
+      "proveedor": "BAC Credomatic",
+      "tipo": "promocion",
+      "titulo": "Promociones de BAC en Walmart",
+      "detalle": "BAC publica promociones para compras en Walmart (cashback y cuotas). Dependen de la tarjeta: revisa las condiciones en la página.",
+      "categorias": ["Supermercado"],
+      "comercios": ["WALMART", "DESPENSA DE DON JUAN", "MAXI DESPENSA", "DESPENSA FAMILIAR"],
+      "url": "https://www.baccredomatic.com/es-sv/personas/landing/promociones-walmart"
+    },
+    {
+      "id": "bac-promociones",
+      "proveedor": "BAC Credomatic",
+      "tipo": "promocion",
+      "titulo": "Promociones vigentes de BAC",
+      "detalle": "Página oficial de BAC El Salvador con sus descuentos, cuotas y reintegros vigentes. Como tus alertas son de BAC, es la primera que conviene revisar.",
+      "categorias": [],
+      "comercios": [],
+      "url": "https://www.baccredomatic.com/es-sv/personas/promociones"
+    },
+    {
+      "id": "n1co-cashback",
+      "proveedor": "n1co",
+      "tipo": "cashback",
+      "titulo": "Cashback de n1co (en su app)",
+      "detalle": "n1co confirma que tiene cashback en comercios afiliados, pero las promociones concretas solo se ven dentro de la app n1co y aplican al pagar con su tarjeta.",
+      "categorias": [],
+      "comercios": [],
+      "url": "https://www.n1co.com/promociones"
+    },
+    {
+      "id": "n1cocupones",
+      "proveedor": "n1coCupones",
+      "tipo": "cupon",
+      "titulo": "Todos los cupones de n1coCupones",
+      "detalle": "Descuentos en restaurantes, salud, belleza, autos y entretenimiento. Se compran en línea y se canjean en el local.",
+      "categorias": [],
+      "comercios": [],
+      "url": "https://n1cocupones.com/sv"
+    },
+    {
+      "id": "niu",
+      "proveedor": "NIU (Banco Cuscatlán)",
+      "tipo": "cashback",
+      "titulo": "NIU: revisa su app",
+      "detalle": "No pudimos confirmar ofertas en la página web de NIU. Sus promociones de cashback se consultan en la app NIU y aplican al pagar con esa tarjeta.",
+      "categorias": [],
+      "comercios": [],
+      "url": "https://www.bancocuscatlan.com/niu"
+    }
+  ]
+}
