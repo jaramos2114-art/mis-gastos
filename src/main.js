@@ -8,6 +8,7 @@ const { mergeLocalTransfers, PARSER_VERSION } = require('./parser');
 const { dashboard, budgetStatus, improvementPlan } = require('./insights');
 const { setupUpdates } = require('./updater');
 const { balanceStatus } = require('./money');
+const { setCycleDay, getCycleDay, currentPeriod, periodOf, dayIndex } = require('./period');
 const { Offers, placesWithOffers, isAllowedUrl } = require('./offers');
 
 let win;
@@ -17,7 +18,7 @@ let syncing = false;
 let timer = null;
 
 const pad = (n) => String(n).padStart(2, '0');
-const thisMonth = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; };
+const thisMonth = () => currentPeriod();
 
 function sixMonthsAgo() {
   const d = new Date();
@@ -172,11 +173,13 @@ function publicState() {
       autoSyncMinutes: s.autoSyncMinutes,
       lastSync: s.lastSync,
       monthlyIncome: s.monthlyIncome || 0,
+      cycleDay: getCycleDay(),
+      currentPeriod: currentPeriod(),
       balance: balanceStatus(store.data.transactions, s.balance),
       needsFullUpdate: Boolean(s.passwordEnc) && (s.parserVersion || 1) < PARSER_VERSION,
     },
     budgets: store.data.budgets,
-    transactions: [...store.data.transactions].sort((a, b) => b.date.localeCompare(a.date)),
+    transactions: [...store.data.transactions].sort((a, b) => b.date.localeCompare(a.date)).map((t) => ({ ...t, period: periodOf(t.date), dayIdx: dayIndex(t.date) })),
   };
 }
 
@@ -200,6 +203,11 @@ function registerIpc() {
     }
     store.save();
     return { ok: true };
+  });
+  ipcMain.handle('save-cycle', (_e, day) => {
+    store.data.settings.cycleDay = setCycleDay(day);
+    store.save();
+    return { ok: true, cycleDay: getCycleDay() };
   });
   ipcMain.handle('save-balance-mode', (_e, cardFromAccount) => {
     const b = store.data.settings.balance;
@@ -316,6 +324,7 @@ app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(
 app.whenReady().then(() => {
   store = new Store(app.getPath('userData'));
   migrate();
+  setCycleDay(store.data.settings.cycleDay || 1);
   offers = new Offers(app.getPath('userData'));
   recategorize();
   registerIpc();

@@ -1,20 +1,15 @@
 // Cálculos del resumen, presupuestos y sugerencias de ahorro.
 const { EXCLUDED, NEEDS, WANTS, merchantKey } = require('./categorize');
 
-const monthOf = (iso) => iso.slice(0, 7);
+const { periodOf, periodDays, dayIndex, currentPeriod, shiftPeriod, toIso } = require('./period');
+
+const monthOf = (iso) => periodOf(iso);
 const money = (n) => `$${n.toFixed(2)}`;
 const round = (n) => Math.round(n * 100) / 100;
 
-function shiftMonth(ym, delta) {
-  const [y, m] = ym.split('-').map(Number);
-  const d = new Date(y, m - 1 + delta, 1);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-}
+const shiftMonth = shiftPeriod;
 
-function daysInMonth(ym) {
-  const [y, m] = ym.split('-').map(Number);
-  return new Date(y, m, 0).getDate();
-}
+const daysInMonth = periodDays;
 
 // Gastos reales: aprobados y fuera de las categorías excluidas.
 function spending(txs) {
@@ -69,9 +64,9 @@ function dashboard(txs, budgets, month, today = new Date()) {
   const prevMonth = shiftMonth(month, -1);
   const prev = spend.filter((t) => monthOf(t.date) === prevMonth);
 
-  const isCurrent = month === `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
-  const dayNow = isCurrent ? today.getDate() : daysInMonth(month);
-  const prevSameDay = prev.filter((t) => Number(t.date.slice(8, 10)) <= dayNow);
+  const isCurrent = month === currentPeriod(today);
+  const dayNow = isCurrent ? dayIndex(toIso(today)) + 1 : daysInMonth(month);
+  const prevSameDay = prev.filter((t) => dayIndex(t.date) < dayNow);
   const total = sum(cur);
   const projection = isCurrent && dayNow > 0 ? round((total / dayNow) * daysInMonth(month)) : total;
 
@@ -92,6 +87,10 @@ function dashboard(txs, budgets, month, today = new Date()) {
 
   return {
     month,
+    days: daysInMonth(month),
+    prevDays: daysInMonth(prevMonth),
+    dayNow,
+    isCurrent,
     total,
     count: cur.length,
     prevTotal: sum(prev),

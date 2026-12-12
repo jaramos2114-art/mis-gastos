@@ -59,10 +59,11 @@
 
       <div class="hero">
         <div>
-          <span class="label">Gastado en <span id="heroMonth"></span></span>
+          <span class="label">Gastado <span id="heroMonth"></span></span>
           <div id="kTotal" class="big">$0.00</div>
           <div class="hero-sub"><span id="kVs" class="pill">—</span> <span id="kVsSub" class="muted"></span></div>
           <span id="kCount" class="muted small"></span>
+          <p id="heroLeft" class="hero-left" hidden></p>
         </div>
         <div class="glass" data-goto="consejos" role="button" tabindex="0">
           <div class="glass-art"><span class="moon"></span><svg viewBox="0 0 300 90" preserveAspectRatio="none"><path d="M0 70 C40 40 70 60 110 45 S180 20 220 40 260 30 300 18 V90 H0Z" fill="rgba(139,92,246,.45)"/><path d="M0 80 C50 60 90 75 140 62 S230 50 300 45 V90 H0Z" fill="rgba(76,29,149,.8)"/></svg></div>
@@ -101,7 +102,7 @@
       <div class="card">
         <div class="card-head"><h3>¿En qué se va tu dinero?</h3><a href="#" class="link" data-goto="movimientos">Ver todo ›</a></div>
         <div class="chart-row">
-          <div class="chart-box donut"><canvas id="catChart"></canvas><div class="donut-center"><strong id="donutTotal">$0</strong><span>Total del mes</span></div></div>
+          <div class="chart-box donut"><canvas id="catChart"></canvas><div class="donut-center"><strong id="donutTotal">$0</strong><span id="donutLabel">Total del mes</span></div></div>
           <ul id="catLegend" class="legend"></ul>
         </div>
       </div>
@@ -209,11 +210,12 @@
     <!-- CONFIG -->
     <section id="view-config" class="view" hidden>
       <div class="card" id="balanceCard">
-        <h3>Mi dinero actual</h3>
+        <h3>Mi dinero y mi mes</h3>
         <p class="muted">Escribe cuánto tienes hoy en tu cuenta de BAC. Desde ese momento la app le suma lo que recibes y le resta lo que gastas, para mostrarte en el Resumen cuánto te queda. Si no te cuadra con el banco, escribe el monto nuevo y vuelve a contar desde ahí.</p>
         <form id="balanceForm" class="settings">
           <label>Tengo hoy (USD)<input name="amount" type="number" min="0" step="0.01" placeholder="Ej. 350.00"></label>
           <label class="check-row"><span><input name="cardFromAccount" type="checkbox" checked> Mis compras con tarjeta salen de esta cuenta</span><span class="hint">Déjalo marcado si tu tarjeta es de débito. Si es de crédito, desmárcalo: esas compras se pagan después y no bajan tu saldo hoy.</span></label>
+          <label>Mi mes empieza el día<select id="cycleDay"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option></select><span class="hint">Por ejemplo 15 si te pagan el 15: cada mes irá del 15 al 14 del siguiente. Resumen, presupuestos y consejos usan ese período.</span></label>
           <div class="actions">
             <button class="btn primary" type="submit">Guardar mi dinero</button>
             <button class="btn ghost" type="button" id="clearBalance">Quitar</button>

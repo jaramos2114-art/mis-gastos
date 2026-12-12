@@ -19,6 +19,8 @@ let state = null;
 let dash = null;
 let plan = null;
 let places = null;
+let monthSet = false;
+const cycle = () => (state ? state.settings.cycleDay || 1 : 1);
 const openRows = new Set();
 let charts = {};
 let view = 'resumen';
@@ -48,8 +50,18 @@ function shift(delta) {
 $('#prevMonth').addEventListener('click', () => shift(-1));
 $('#nextMonth').addEventListener('click', () => shift(1));
 
+function periodRange(ym) {
+  const [y, m] = ym.split('-').map(Number);
+  return [new Date(y, m - 1, cycle()), new Date(y, m, cycle() - 1)];
+}
+
 function monthName(ym, short = false) {
   const [y, m] = ym.split('-').map(Number);
+  if (cycle() !== 1) {
+    const [a, b] = periodRange(ym);
+    const d = (x) => x.toLocaleDateString('es', { day: 'numeric', month: 'short' }).replace('.', '');
+    return short ? d(a) : `${d(a)} – ${d(b)} ${b.getFullYear()}`;
+  }
   const s = new Date(y, m - 1, 1).toLocaleDateString('es', short ? { month: 'short' } : { month: 'long', year: 'numeric' });
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
@@ -69,6 +81,7 @@ function showAlerts(alerts) {
 // ---------- carga ----------
 async function refresh() {
   state = await window.api.state();
+  if (!monthSet) { month = state.settings.currentPeriod; monthSet = true; }
   dash = await window.api.dashboard(month);
   plan = await window.api.plan();
   places = await window.api.places();
@@ -104,9 +117,9 @@ function purpleFill(ctx) {
   return g;
 }
 
-function cumulative(ym) {
-  const per = new Array(daysIn(ym)).fill(0);
-  for (const t of state.transactions) if (t.date.startsWith(ym) && isSpend(t)) per[Number(t.date.slice(8, 10)) - 1] += t.amount;
+function cumulative(ym, days) {
+  const per = new Array(days).fill(0);
+  for (const t of state.transactions) if (t.period === ym && isSpend(t) && t.dayIdx < days) per[t.dayIdx] += t.amount;
   let acc = 0;
   return per.map((v) => Math.round((acc += v) * 100) / 100);
 }
@@ -116,13 +129,12 @@ function renderTrend() {
   const tooltip = { backgroundColor: '#f5f3ff', titleColor: '#2e1065', bodyColor: '#2e1065', padding: 10, cornerRadius: 10, displayColors: false,
     callbacks: { label: (c) => `${c.dataset.label}: ${fmt(c.parsed.y)}` } };
   if (chartMode === 'mes') {
-    title = 'Gasto acumulado del mes';
-    const cur = cumulative(month);
-    const prev = cumulative(shiftYm(month, -1));
-    const today = new Date();
-    const isCurrent = month === `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
-    const curShown = isCurrent ? cur.slice(0, today.getDate()) : cur;
-    const labels = Array.from({ length: Math.max(cur.length, prev.length) }, (_, i) => i + 1);
+    title = cycle() === 1 ? 'Gasto acumulado del mes' : `Gasto acumulado del período (${monthName(month)})`;
+    const cur = cumulative(month, dash.days);
+    const prev = cumulative(shiftYm(month, -1), dash.prevDays);
+    const curShown = dash.isCurrent ? cur.slice(0, dash.dayNow) : cur;
+    const [start] = periodRange(month);
+    const labels = Array.from({ length: Math.max(cur.length, prev.length) }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i).getDate());
     data = { labels, datasets: [
       { label: monthName(month, true), data: curShown, borderColor: '#a78bfa', backgroundColor: purpleFill, fill: true, tension: 0.35, borderWidth: 2.5,
         pointRadius: (c) => (c.dataIndex === curShown.length - 1 ? 5 : 0), pointBackgroundColor: '#ede9fe', pointBorderColor: '#a78bfa', pointBorderWidth: 2 },
@@ -167,7 +179,10 @@ function sparkline(values) {
 
 function renderResumen() {
   $('#emptyState').hidden = !(state.transactions.length === 0 && !state.settings.hasPassword);
-  $('#heroMonth').textContent = monthName(month).toLowerCase();
+  $('#heroMonth').textContent = cycle() === 1 ? `en ${monthName(month).toLowerCase()}` : `del ${monthName(month).replace(' – ', ' al ')}`;
+  const b = state.settings.balance;
+  $('#heroLeft').hidden = !b;
+  if (b) $('#heroLeft').innerHTML = `Te quedan <strong class="${b.current < 0 ? 'up' : 'down'}">${b.current < 0 ? '-' : ''}${fmt(Math.abs(b.current))}</strong> · gastaste ${fmt(b.outflow)} desde que registraste tu dinero (${fmtDate(b.date)})`;
   $('#kTotal').textContent = fmt(dash.total);
   $('#kCount').textContent = `${dash.count} movimientos${dash.income ? ` · entraron ${fmt(dash.income)}` : ''}`;
 
@@ -177,7 +192,7 @@ function renderResumen() {
     // Gastar menos es bueno: verde cuando baja.
     $('#kVs').textContent = `${pct > 0 ? '▲' : pct < 0 ? '▼' : '•'} ${Math.abs(pct)}% (${diff >= 0 ? '+' : '-'}${fmt(Math.abs(diff))})`;
     $('#kVs').className = `pill ${pct > 0 ? 'bad' : 'good'}`;
-    $('#kVsSub').textContent = 'contra el mes pasado a la misma fecha';
+    $('#kVsSub').textContent = cycle() === 1 ? 'contra el mes pasado a la misma fecha' : 'contra el período anterior a la misma altura';
   } else {
     $('#kVs').textContent = '—'; $('#kVs').className = 'pill';
     $('#kVsSub').textContent = 'sin datos del mes pasado';
@@ -202,6 +217,7 @@ function renderResumen() {
   // Dona
   const cats = Object.entries(dash.byCategory).sort((a, b) => b[1] - a[1]);
   $('#donutTotal').textContent = fmt(dash.total);
+  $('#donutLabel').textContent = cycle() === 1 ? 'Total del mes' : 'Total del período';
   const data = {
     labels: cats.map(([c]) => c),
     datasets: [{ data: cats.map(([, v]) => v), backgroundColor: cats.map(([c]) => COLORS[c] || '#6b6585'), borderWidth: 3, borderColor: '#16122b', hoverOffset: 6 }],
@@ -222,7 +238,7 @@ function renderResumen() {
     ? dash.topMerchants.map((m) => {
       const same = state.transactions.filter((t) => isSpend(t) && t.merchant.toUpperCase().replace(/^(WOMPI|PAYPAL|SQ|DLO|DLOCAL|MP)\s*\*\s*/, '').replace(/\s+/g, ' ').trim() === m.merchant);
       const cat = same[0] ? same[0].category : 'Otros';
-      const series = months6.map((ym) => same.filter((t) => t.date.startsWith(ym)).reduce((a, t) => a + t.amount, 0));
+      const series = months6.map((ym) => same.filter((t) => t.period === ym).reduce((a, t) => a + t.amount, 0));
       const color = COLORS[cat] || '#6b6585';
       return `<li>
         <span class="avatar" style="background:${color}22;color:${color};border-color:${color}55">${esc(m.merchant.replace(/[^A-Z0-9ÁÉÍÓÚÑ]/gi, '').charAt(0) || '?')}</span>
@@ -261,7 +277,7 @@ function renderMovimientos() {
   $('#manualForm [name=category]').innerHTML = catOptions('Comida y restaurantes', false);
 
   const q = $('#search').value.trim().toUpperCase();
-  const rows = state.transactions.filter((t) => t.date.startsWith(month)
+  const rows = state.transactions.filter((t) => t.period === month
     && (!q || t.merchant.toUpperCase().includes(q) || (t.note || '').toUpperCase().includes(q))
     && (!f.value || t.category === f.value)
     && ($('#showRejected').checked || t.type !== 'rechazo'));
@@ -522,6 +538,7 @@ function renderBalanceForm() {
   const b = state.settings.balance;
   if (document.activeElement !== f.amount) f.amount.value = b ? b.amount : '';
   f.cardFromAccount.checked = b ? b.cardFromAccount : true;
+  $('#cycleDay').value = String(cycle());
   $('#clearBalance').hidden = !b;
   $('#balanceMsg').textContent = b
     ? `Registrado el ${new Date(b.date).toLocaleString('es', { dateStyle: 'medium', timeStyle: 'short' })}. Hoy calculamos ${fmt(b.current)} (${b.count} movimientos desde entonces).`
@@ -540,6 +557,12 @@ $('#balanceForm').addEventListener('submit', async (e) => {
 $('#balanceForm').cardFromAccount.addEventListener('change', async (e) => {
   if (!state.settings.balance) return;
   await window.api.saveBalanceMode(e.target.checked);
+  refresh();
+});
+$('#cycleDay').addEventListener('change', async (e) => {
+  const r = await window.api.saveCycle(Number(e.target.value));
+  monthSet = false;
+  banner(r.cycleDay === 1 ? 'Listo: tu mes va del 1 al último día.' : `Listo: cada mes va del ${r.cycleDay} al ${r.cycleDay - 1} del mes siguiente.`, 'ok');
   refresh();
 });
 $('#clearBalance').addEventListener('click', async () => {

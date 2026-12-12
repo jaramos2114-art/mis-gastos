@@ -5,13 +5,13 @@ const money = (n) => `$${n.toFixed(2)}`;
 const round = (n) => Math.round(n * 100) / 100;
 const to5 = (n) => Math.max(5, Math.round(n / 5) * 5);
 const ceil5 = (n) => Math.max(5, Math.ceil(n / 5) * 5);
-const monthOf = (iso) => iso.slice(0, 7);
+const { periodOf, currentPeriod } = require('./period');
+
+const monthOf = (iso) => periodOf(iso);
 
 const PER_WEEK = 4.33;
 
-function ym(d) {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-}
+const ym = (d) => currentPeriod(d);
 
 function improvementPlan(txs, budgets = {}, monthlyIncome = 0, today = new Date()) {
   const { spending, recurring, shiftMonth } = require('./insights');

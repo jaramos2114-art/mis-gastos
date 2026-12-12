@@ -43,3 +43,8 @@ En `%APPDATA%\mis-gastos\datos.json`. Nada sale de tu computadora, salvo la cone
 - **Mi dinero actual** (Configuración): escribes cuánto tienes hoy y la app lo ajusta con tus movimientos. El Resumen muestra cuánto te queda y para cuántos días te alcanza.
 - **Lugares y ofertas**: tus lugares de compra de los últimos 60 días y las ofertas o cashback revisados en páginas oficiales (BAC, n1co, n1coCupones, NIU). La lista se renueva sola desde `data/ofertas.json`, sin esperar una versión nueva.
 - Las actualizaciones automáticas ahora se buscan al abrir la app.
+
+## Novedades de la versión 1.2.2
+
+- **Mi mes empieza el día…** (Configuración → Mi dinero y mi mes): eliges el día en que empieza tu mes, por ejemplo el 15 si te pagan ese día. Cada período va del 15 al 14 del mes siguiente, y el Resumen, los presupuestos, las alertas y los consejos lo usan.
+- El Resumen muestra cuánto te queda de tu dinero y cuánto gastaste desde que lo registraste.

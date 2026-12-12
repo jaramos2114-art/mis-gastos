@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('api', {
   onDataChanged: (fn) => ipcRenderer.on('data-changed', () => fn()),
   places: () => ipcRenderer.invoke('places'),
   saveBalance: (b) => ipcRenderer.invoke('save-balance', b),
+  saveCycle: (d) => ipcRenderer.invoke('save-cycle', d),
   saveBalanceMode: (v) => ipcRenderer.invoke('save-balance-mode', v),
   onUpdateStatus: (fn) => ipcRenderer.on('update-status', (_e, s) => fn(s)),
 });
